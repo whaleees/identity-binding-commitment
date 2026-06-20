@@ -4,3 +4,22 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+# Curve arithmetic over Ristretto255. We build the whole foundation on v4
+# (modern, builds on stable Rust). The foundation does NOT depend on
+# `bulletproofs`, so the known v2-vs-v4 coupling with the range proof is
+# deferred to the range-proof step. Ristretto255 has a fixed 32-byte wire
+# encoding, so a point/scalar can always cross a version boundary via
+# `to_bytes()` / `from_bytes()` if a v2 `bulletproofs` is ever required.
+#   - "digest"    : enables hash-to-curve / hash-to-scalar (Setup, identities)
+#   - "rand_core" : enables Scalar::random (blinding factors)
+curve25519-dalek = { version = "4", features = ["digest", "rand_core"] }
+
+# Fiat-Shamir transcript engine (turns Sigma protocols non-interactive).
+merlin = "3"
+
+# SHA-512, used by the hash-to-curve / hash-to-scalar derivations above.
+sha2 = "0.10"
+
+# OS randomness for sampling blinding scalars. rand_core 0.6 matches the
+# version curve25519-dalek v4 uses, so the RNG traits unify.
+rand_core = { version = "0.6", features = ["getrandom"] }
