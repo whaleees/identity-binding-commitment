@@ -19,10 +19,12 @@
 //! ```
 
 pub mod commitment;
+pub mod opening;
 pub mod params;
 pub mod transcript;
 
 pub use commitment::{Commitment, commit, random_blinding, verify};
+pub use opening::OpeningProof;
 pub use params::{PublicParams, hash_identity, value_to_scalar};
 pub use transcript::TranscriptProtocol;
 

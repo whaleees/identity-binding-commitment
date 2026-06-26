@@ -1,6 +1,9 @@
 use identity_binding_commitment::{
-    PublicParams, commit, hash_identity, random_blinding, value_to_scalar, verify,
+    OpeningProof, PublicParams, Transcript, commit, hash_identity, random_blinding,
+    value_to_scalar, verify,
 };
+
+const OPENING_LABEL: &[u8] = b"demo-opening";
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{:02x}", b)).collect()
@@ -33,4 +36,28 @@ fn main() {
     println!("  c  = {}", hex(&c.to_bytes()));
     println!("  c2 = {}", hex(&c2.to_bytes()));
     println!("  c == c2 ? {}", c == c2);
+
+    // OPENING PROOF — prove knowledge of (id, value, blinding) behind c
+    // without revealing any of them (zero-knowledge). The verifier only ever
+    // sees the proof's t, z1, z2, z3 — never the secrets.
+    let proof = OpeningProof::prove(
+        &pp,
+        &c,
+        id,
+        value,
+        blinding,
+        &mut Transcript::new(OPENING_LABEL),
+    );
+    println!("\nOPENING PROOF — zero-knowledge proof of knowledge of (id, value, r):");
+    println!("  t  = {}", hex(&proof.t.compress().to_bytes()));
+    println!(
+        "  honest proof verifies          -> {}",
+        proof.verify(&pp, &c, &mut Transcript::new(OPENING_LABEL))
+    );
+
+    // The same proof must NOT verify against a different commitment.
+    println!(
+        "  proof checked against c2       -> {}",
+        proof.verify(&pp, &c2, &mut Transcript::new(OPENING_LABEL))
+    );
 }
