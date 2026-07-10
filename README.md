@@ -1,9 +1,10 @@
 # Identity-Binding Commitment (IBC)
 
 This is the commitment layer for a privacy-preserving cross-border payment and AML
-compliance research prototype. It currently covers the foundation only: setup,
-commit, verify, and the shared Fiat-Shamir transcript. The zero-knowledge proofs
-are not built yet.
+compliance research prototype. It covers the foundation (setup, commit, verify, and
+the shared Fiat-Shamir transcript), the knowledge-of-opening proof, and the
+identity-equality proof Π.IDEq. The value-verification proof Π.VVer (opening +
+Bulletproofs range proof) is the next piece.
 
 ## Quick start
 
