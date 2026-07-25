@@ -127,7 +127,12 @@ mod tests {
     #[test]
     fn serialization_round_trips() {
         let pp = pp();
-        let c = commit(&pp, hash_identity(b"u"), value_to_scalar(5), Scalar::from(6u64));
+        let c = commit(
+            &pp,
+            hash_identity(b"u"),
+            value_to_scalar(5),
+            Scalar::from(6u64),
+        );
         let bytes = c.to_bytes();
         assert_eq!(bytes.len(), 32);
         assert_eq!(Commitment::from_bytes(&bytes), Some(c));

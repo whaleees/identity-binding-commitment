@@ -1,7 +1,4 @@
 //! Knowledge-of-opening proof (Okamoto/Schnorr over three generators).
-//!
-//! Proves knowledge of `(id, v, r)` such that `c = id·g + v·h + r·k`
-//! without revealing any of them. Non-interactive via Fiat-Shamir.
 
 use curve25519_dalek::ristretto::RistrettoPoint;
 use curve25519_dalek::scalar::Scalar;
@@ -22,9 +19,6 @@ pub struct OpeningProof {
 
 impl OpeningProof {
     /// Prove knowledge of the opening `(id, value, blinding)` of `c`.
-    ///
-    /// The transcript is passed in so composed proofs (like Π.VVer) can
-    /// bind multiple sub-proofs to one Fiat-Shamir context.
     pub fn prove(
         pp: &PublicParams,
         c: &Commitment,
@@ -33,23 +27,13 @@ impl OpeningProof {
         blinding: Scalar,
         transcript: &mut Transcript,
     ) -> Self {
-        // 1. Random masks
         let a1 = Scalar::random(&mut OsRng);
         let a2 = Scalar::random(&mut OsRng);
         let a3 = Scalar::random(&mut OsRng);
-
         let t = a1 * pp.g + a2 * pp.h + a3 * pp.k;
 
-        // 2. Fiat-Shamir challenge
-        transcript.ibc_domain_sep(b"opening");
-        transcript.append_point(b"g", &pp.g);
-        transcript.append_point(b"h", &pp.h);
-        transcript.append_point(b"k", &pp.k);
-        transcript.append_point(b"c", &c.0);
-        transcript.append_point(b"t", &t);
-        let e = transcript.challenge_scalar(b"e");
+        let e = fiat_shamir_challenge(pp, c, &t, transcript);
 
-        // 3. Responses
         let z1 = a1 + e * id;
         let z2 = a2 + e * value;
         let z3 = a3 + e * blinding;
@@ -58,27 +42,27 @@ impl OpeningProof {
     }
 
     /// Verify that the prover knows a valid opening of `c`.
-    pub fn verify(
-        &self,
-        pp: &PublicParams,
-        c: &Commitment,
-        transcript: &mut Transcript,
-    ) -> bool {
-        // Recompute the same challenge the prover derived
-        transcript.ibc_domain_sep(b"opening");
-        transcript.append_point(b"g", &pp.g);
-        transcript.append_point(b"h", &pp.h);
-        transcript.append_point(b"k", &pp.k);
-        transcript.append_point(b"c", &c.0);
-        transcript.append_point(b"t", &self.t);
-        let e = transcript.challenge_scalar(b"e");
-
-        // Check: z1·g + z2·h + z3·k == t + e·c
+    pub fn verify(&self, pp: &PublicParams, c: &Commitment, transcript: &mut Transcript) -> bool {
+        let e = fiat_shamir_challenge(pp, c, &self.t, transcript);
         let lhs = self.z1 * pp.g + self.z2 * pp.h + self.z3 * pp.k;
         let rhs = self.t + e * c.0;
 
         lhs == rhs
     }
+}
+
+/// Derive the Fiat-Shamir challenge, binding the full statement and `t`.
+fn fiat_shamir_challenge(
+    pp: &PublicParams,
+    c: &Commitment,
+    t: &RistrettoPoint,
+    transcript: &mut Transcript,
+) -> Scalar {
+    transcript.ibc_domain_sep(b"opening");
+    transcript.append_params(pp);
+    transcript.append_point(b"c", &c.0);
+    transcript.append_point(b"t", t);
+    transcript.challenge_scalar(b"e")
 }
 
 #[cfg(test)]
@@ -170,8 +154,6 @@ mod tests {
 
         let p1 = OpeningProof::prove(&pp, &c, id, v, r, &mut fresh_transcript());
         let p2 = OpeningProof::prove(&pp, &c, id, v, r, &mut fresh_transcript());
-
-        // Different random masks → different t and z values
         assert_ne!(p1.t, p2.t);
     }
 }

@@ -1,5 +1,4 @@
-//! Setup: the generators `g, h, k`, derived by hash-to-curve from fixed public
-//! labels so no discrete-log relation between them is known.
+//! Setup: the generators `g, h, k`, derived by hash-to-curve from fixed labels.
 
 use curve25519_dalek::ristretto::RistrettoPoint;
 use curve25519_dalek::scalar::Scalar;
