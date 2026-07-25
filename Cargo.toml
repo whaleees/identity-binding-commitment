@@ -5,11 +5,7 @@ edition = "2024"
 
 [dependencies]
 # Curve arithmetic over Ristretto255. We build the whole foundation on v4
-# (modern, builds on stable Rust). The foundation does NOT depend on
-# `bulletproofs`, so the known v2-vs-v4 coupling with the range proof is
-# deferred to the range-proof step. Ristretto255 has a fixed 32-byte wire
-# encoding, so a point/scalar can always cross a version boundary via
-# `to_bytes()` / `from_bytes()` if a v2 `bulletproofs` is ever required.
+# (modern, builds on stable Rust).
 #   - "digest"    : enables hash-to-curve / hash-to-scalar (Setup, identities)
 #   - "rand_core" : enables Scalar::random (blinding factors)
 curve25519-dalek = { version = "4", features = ["digest", "rand_core"] }
@@ -23,3 +19,21 @@ sha2 = "0.10"
 # OS randomness for sampling blinding scalars. rand_core 0.6 matches the
 # version curve25519-dalek v4 uses, so the RNG traits unify.
 rand_core = { version = "0.6", features = ["getrandom"] }
+
+[dev-dependencies]
+# Statistical benchmarking: proof-gen / verify time + throughput (thesis §5.1).
+criterion = { version = "0.5", features = ["html_reports"] }
+rust_xlsxwriter = "0.96.0"
+# Parses Criterion's estimates.json (benches/support/bench_data.rs) so both the
+# bench and the skenario can render benchmark results. Already in criterion's tree.
+serde_json = "1"
+
+[[bench]]
+name = "ibc"
+harness = false
+
+# CDLS Construction 2.2 (src/baselines/) against Π.IDEq — the equality-proof
+# baseline comparison. Kept separate from `ibc` so it can be run on its own.
+[[bench]]
+name = "equality_comparison"
+harness = false
