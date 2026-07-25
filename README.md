@@ -3,8 +3,7 @@
 This is the commitment layer for a privacy-preserving cross-border payment and AML
 compliance research prototype. It covers the foundation (setup, commit, verify, and
 the shared Fiat-Shamir transcript), the knowledge-of-opening proof, and the
-identity-equality proof Π.IDEq. The value-verification proof Π.VVer (opening +
-Bulletproofs range proof) is the next piece.
+identity-equality proof Π.IDEq, and the value-verification proof Π.VVer.
 
 ## Quick start
 
@@ -48,9 +47,4 @@ on top. It builds with `#![forbid(unsafe_code)]`.
 - `sha2`: SHA-512, used for hash-to-curve and hash-to-scalar.
 - `rand_core`: OS randomness for the blinding factors.
 
-We pinned `curve25519-dalek` to v4 because that is what the range proof needs. The
-maintained `bulletproofs` crate (v5, from zkcrypto) depends on `curve25519-dalek`
-v4, `merlin` v3, and `rand_core` v0.6, which is the exact stack the foundation uses,
-so the range proof will drop in later with no version juggling. The old `bulletproofs`
-that wanted v2 is an abandoned release, not what we depend on. Built and tested on
-Rust 1.95 with curve25519-dalek v4.1.3.
+Built and tested on Rust 1.95 with curve25519-dalek v4.1.3.

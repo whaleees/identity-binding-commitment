@@ -1,10 +1,11 @@
 use identity_binding_commitment::{
-    IdEqProof, OpeningProof, PublicParams, Transcript, commit, hash_identity, random_blinding,
-    value_to_scalar, verify,
+    IdEqProof, OpeningProof, PublicParams, Transcript, VVerProof, commit, hash_identity,
+    random_blinding, value_to_scalar, verify,
 };
 
 const OPENING_LABEL: &[u8] = b"demo-opening";
 const IDEQ_LABEL: &[u8] = b"demo-ideq";
+const VVER_LABEL: &[u8] = b"demo-vver";
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{:02x}", b)).collect()
@@ -23,10 +24,17 @@ fn main() {
 
     let c = commit(&pp, id, value, blinding);
     println!("\nCOMMIT — id=user_42, value=1500, r=random:");
-    println!("  c = {}  ({} bytes)", hex(&c.to_bytes()), c.to_bytes().len());
+    println!(
+        "  c = {}  ({} bytes)",
+        hex(&c.to_bytes()),
+        c.to_bytes().len()
+    );
 
     println!("\nVERIFY:");
-    println!("  correct opening          -> {}", verify(&pp, &c, id, value, blinding));
+    println!(
+        "  correct opening          -> {}",
+        verify(&pp, &c, id, value, blinding)
+    );
     println!(
         "  wrong value (9999)       -> {}",
         verify(&pp, &c, id, value_to_scalar(9_999), blinding)
@@ -38,9 +46,6 @@ fn main() {
     println!("  c2 = {}", hex(&c2.to_bytes()));
     println!("  c == c2 ? {}", c == c2);
 
-    // OPENING PROOF — prove knowledge of (id, value, blinding) behind c
-    // without revealing any of them (zero-knowledge). The verifier only ever
-    // sees the proof's t, z1, z2, z3 — never the secrets.
     let proof = OpeningProof::prove(
         &pp,
         &c,
@@ -56,15 +61,11 @@ fn main() {
         proof.verify(&pp, &c, &mut Transcript::new(OPENING_LABEL))
     );
 
-    // The same proof must NOT verify against a different commitment.
     println!(
         "  proof checked against c2       -> {}",
         proof.verify(&pp, &c2, &mut Transcript::new(OPENING_LABEL))
     );
 
-    // Π.IDEq — prove two commitments bind the SAME identity, without
-    // revealing it. Here: two transactions by user_42 with different values
-    // and randomness, so the commitments look unrelated to an observer.
     let (v_b, r_b) = (value_to_scalar(80), random_blinding());
     let c_b = commit(&pp, id, v_b, r_b);
     let ideq = IdEqProof::prove(
@@ -81,8 +82,6 @@ fn main() {
         ideq.verify(&pp, &c, &c_b, &mut Transcript::new(IDEQ_LABEL))
     );
 
-    // A commitment by a DIFFERENT user: the honest protocol run cannot
-    // produce an accepting proof, because the identity terms don't cancel.
     let (v_x, r_x) = (value_to_scalar(300), random_blinding());
     let c_x = commit(&pp, hash_identity(b"user_99"), v_x, r_x);
     let ideq_bad = IdEqProof::prove(
@@ -96,5 +95,29 @@ fn main() {
     println!(
         "  different-user proof verifies  -> {}",
         ideq_bad.verify(&pp, &c, &c_x, &mut Transcript::new(IDEQ_LABEL))
+    );
+
+    let vver = VVerProof::prove(
+        &pp,
+        &c,
+        value,
+        id,
+        blinding,
+        &mut Transcript::new(VVER_LABEL),
+    );
+    println!("\nVALUE CONSISTENCY (Π.VVer) — c commits to the public value 1500:");
+    println!(
+        "  correct-value proof verifies   -> {}",
+        vver.verify(&pp, &c, value, &mut Transcript::new(VVER_LABEL))
+    );
+
+    println!(
+        "  claimed as 9999 verifies       -> {}",
+        vver.verify(
+            &pp,
+            &c,
+            value_to_scalar(9_999),
+            &mut Transcript::new(VVER_LABEL)
+        )
     );
 }
