@@ -18,8 +18,75 @@ curve25519-dalek = { version = "4", features = ["digest", "rand_core"] }
 merlin = "3"
 
 # SHA-512, used by the hash-to-curve / hash-to-scalar derivations above.
+# Pinned to 0.10 because curve25519-dalek 4.1.3's `digest` feature requires
+# the `digest` 0.10 traits; sha2 0.11 pulls in `digest` 0.11 and breaks the
+# `Digest` bound on `RistrettoPoint::hash_from_bytes` / `Scalar::from_hash`.
 sha2 = "0.10"
 
 # OS randomness for sampling blinding scalars. rand_core 0.6 matches the
 # version curve25519-dalek v4 uses, so the RNG traits unify.
 rand_core = { version = "0.6", features = ["getrandom"] }
+
+# examples/shuffle/** uses nested subdirectories (one per method) with
+# demo.rs/bench.rs, which Cargo's default discovery (examples/*.rs or
+# examples/*/main.rs) doesn't pick up — declared explicitly here.
+#
+# Only the 3 methods that matter for the final comparison stay
+# (adhoc/pure/bulletproof, one demo.rs + bench.rs each); superseded
+# constructions (flat O(N) consistency, toomcook variant with no
+# measured speedup, the narrower ShuffleKnownContentArgument) had their
+# example files removed — the underlying src/ types remain for
+# historical reference, only their standalone demo/bench got pruned.
+# All N-scaling comparisons across methods go through the single
+# flag-driven shuffle_compare (see examples/shuffle/compare.rs).
+[[example]]
+name = "shuffle_argument_adhoc_demo"
+path = "examples/shuffle/bayer_groth_decomposition/demo.rs"
+
+[[example]]
+name = "shuffle_argument_adhoc_bench"
+path = "examples/shuffle/bayer_groth_decomposition/bench.rs"
+
+[[example]]
+name = "shuffle_compare"
+path = "examples/shuffle/compare.rs"
+
+[[example]]
+name = "shuffle_argument_pure_demo"
+path = "examples/shuffle/pure_paper_full_shuffle/demo.rs"
+
+[[example]]
+name = "shuffle_argument_pure_bench"
+path = "examples/shuffle/pure_paper_full_shuffle/bench.rs"
+
+[[example]]
+name = "shuffle_argument_bulletproof_demo"
+path = "examples/shuffle/bulletproof_full_shuffle/demo.rs"
+
+[[example]]
+name = "shuffle_argument_bulletproof_bench"
+path = "examples/shuffle/bulletproof_full_shuffle/bench.rs"
+
+[[example]]
+name = "persephone_demo"
+path = "examples/range_check/persephone_demo.rs"
+
+[[example]]
+name = "persephone_bench"
+path = "examples/range_check/persephone_bench.rs"
+
+[[example]]
+name = "persephone_compare"
+path = "examples/range_check/persephone_compare.rs"
+
+[[example]]
+name = "sum_verification_demo"
+path = "examples/sum_verification/demo.rs"
+
+[[example]]
+name = "oblivious_update_demo"
+path = "examples/oblivious_update/demo.rs"
+
+[[example]]
+name = "oblivious_update_expiry_demo"
+path = "examples/oblivious_update/expiry_demo.rs"

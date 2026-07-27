@@ -8,7 +8,11 @@ use rand_core::OsRng;
 
 use crate::params::PublicParams;
 
-/// An IBC commitment: `c = id·g + v·h + r·k`.
+/// An IBC commitment: `c = id·g + v·h + r·k` — 3 generators (identity,
+/// value, blinding). Distinct from the 2-generator
+/// [`crate::shuffle::bayer_groth::scalar_commitment::ScalarCommitment`]
+/// (`h·r + g·v`, no identity component) used internally by the shuffle
+/// argument's Sigma-protocol building blocks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Commitment(pub RistrettoPoint);
 
